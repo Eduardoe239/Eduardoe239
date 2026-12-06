@@ -1,0 +1,95 @@
+# Gera os painéis vivos do perfil (estatísticas, linguagens, projetos,
+# contribuições em 3D e a cobrinha) e salva tudo aqui mesmo no repositório.
+name: telemetria
+
+on:
+  schedule:
+    - cron: "17 9 * * *" # todo dia, 06:17 em Quixadá
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: [".github/workflows/telemetria.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: telemetria
+  cancel-in-progress: true
+
+env:
+  CARD: "bg_color=0D1117&title_color=6FD6A8&text_color=C9D1D9&icon_color=6FD6A8&border_color=30363D&border_radius=12"
+
+jobs:
+  gerar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Estatísticas
+        uses: stats-organization/github-readme-stats-action@v2
+        with:
+          card: stats
+          options: "username=${{ github.repository_owner }}&show_icons=true&include_all_commits=true&custom_title=Telemetria&${{ env.CARD }}"
+          path: profile/stats.svg
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Linguagens
+        uses: stats-organization/github-readme-stats-action@v2
+        with:
+          card: top-langs
+          options: "username=${{ github.repository_owner }}&layout=compact&langs_count=8&custom_title=Linguagens%20em%20uso&${{ env.CARD }}"
+          path: profile/langs.svg
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Projeto · razao
+        continue-on-error: true
+        uses: stats-organization/github-readme-stats-action@v2
+        with:
+          card: pin
+          options: "username=${{ github.repository_owner }}&repo=razao&${{ env.CARD }}"
+          path: profile/pin-razao.svg
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fail_on_error: true
+
+      - name: Projeto · Acurix_Edge
+        continue-on-error: true
+        uses: stats-organization/github-readme-stats-action@v2
+        with:
+          card: pin
+          options: "username=${{ github.repository_owner }}&repo=Acurix_Edge&${{ env.CARD }}"
+          path: profile/pin-acurix.svg
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fail_on_error: true
+
+      - name: Projeto · AvanteAlmoxarifado
+        continue-on-error: true
+        uses: stats-organization/github-readme-stats-action@v2
+        with:
+          card: pin
+          options: "username=${{ github.repository_owner }}&repo=AvanteAlmoxarifado&${{ env.CARD }}"
+          path: profile/pin-almoxarifado.svg
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fail_on_error: true
+
+      - name: Contribuições em 3D
+        uses: yoshi389111/github-profile-3d-contrib@latest
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          USERNAME: ${{ github.repository_owner }}
+
+      - name: Cobrinha
+        uses: Platane/snk/svg-only@v3
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          outputs: |
+            profile/snake-dark.svg?color_snake=#6FD6A8&color_dots=#161B22,#0E4429,#006D32,#26A641,#6FD6A8
+            profile/snake-light.svg?color_snake=#0E7A55&color_dots=#EBEDF0,#9BE9A8,#40C463,#30A14E,#216E39
+
+      - name: Salvar
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add profile profile-3d-contrib
+          git commit -m "telemetria: atualização automática" || exit 0
+          git push
